@@ -1,72 +1,63 @@
-﻿using System.Globalization;
+﻿// See https://aka.ms/new-console-template for more information
+Console.WriteLine("Hello, World!");
+using System;
+using System.IO;
 using LogHound.Core;
 
-int? threshold = null;
-int? window = null;
-var codes = new List<int>();
-string? logPath = null;
+namespace LogHound.Cli;
 
-for (int i = 0; i < args.Length; i++)
+internal static class Program
 {
-    var a = args[i];
-
-    if (a == "--codes" && i + 1 < args.Length)
+    private static int Main(string[] args)
     {
-        var parts = args[++i].Split(',', StringSplitOptions.RemoveEmptyEntries);
-        codes.Clear();
-        foreach (var p in parts)
+        if (args.Length == 0 || string.IsNullOrWhiteSpace(args[0]))
         {
-            if (!int.TryParse(p, NumberStyles.Integer, CultureInfo.InvariantCulture, out var c))
+            Console.Error.WriteLine("Ошибка: не передан путь к файлу лога.");
+            Console.Error.WriteLine("Использование: LogHound.Cli <путь_к_файлу>");
+            return 1;
+        }
+
+        string filePath = args[0];
+
+        if (!File.Exists(filePath))
+        {
+            Console.Error.WriteLine($"Ошибка: файл не найден — {filePath}");
+            return 1;
+        }
+
+        int total = 0;
+        int parsed = 0;
+        int notParsed = 0;
+
+        var parser = new LogParser();
+
+        try
+        {
+            foreach (string line in File.ReadLines(filePath))
             {
-                Console.Error.WriteLine($"Некорректное значение --codes: {p}");
-                return 1;
+                total++;
+
+                LogEntry? entry = parser.Parse(line);
+                if (entry != null)
+                {
+                    parsed++;
+                }
+                else
+                {
+                    notParsed++;
+                }
             }
-            codes.Add(c);
         }
-    }
-    else if (a == "--threshold" && i + 1 < args.Length)
-    {
-        if (!int.TryParse(args[++i], NumberStyles.Integer, CultureInfo.InvariantCulture, out var t) || t < 1)
+        catch (IOException ex)
         {
-            Console.Error.WriteLine("Некорректное значение --threshold (должно быть целое >= 1)");
+            Console.Error.WriteLine($"Ошибка чтения файла: {ex.Message}");
             return 1;
         }
-        threshold = t;
-    }
-    else if (a == "--window" && i + 1 < args.Length)
-    {
-        if (!int.TryParse(args[++i], NumberStyles.Integer, CultureInfo.InvariantCulture, out var w) || w < 1)
-        {
-            Console.Error.WriteLine("Некорректное значение --window (должно быть целое >= 1)");
-            return 1;
-        }
-        window = w;
-    }
-    else if (!a.StartsWith("--"))
-    {
-        logPath = a;
+
+        Console.WriteLine($"Всего строк: {total}");
+        Console.WriteLine($"Разобрано: {parsed}");
+        Console.WriteLine($"Не разобрано: {notParsed}");
+
+        return 0;
     }
 }
-
-if (logPath is null)
-{
-    Console.Error.WriteLine("Не указан путь к файлу лога.");
-    return 1;
-}
-
-var finalCodes = codes.Count > 0 ? codes : new List<int> { 401 };
-var finalThreshold = threshold ?? 5;
-var finalWindow = window ?? 60;
-
-// TODO: подставьте реальный вызов детектора из LogHound.Core
-// Пример:
-// var detector = new SuspiciousActivityDetector(finalCodes, finalThreshold, TimeSpan.FromSeconds(finalWindow));
-// var result = detector.Analyze(File.ReadLines(logPath));
-// foreach (var r in result) Console.WriteLine(r);
-
-Console.WriteLine($"Файл: {logPath}");
-Console.WriteLine($"Коды: {string.Join(',', finalCodes)}");
-Console.WriteLine($"Порог: {finalThreshold}");
-Console.WriteLine($"Окно: {finalWindow}");
-
-return 0;
