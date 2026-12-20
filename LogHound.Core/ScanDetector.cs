@@ -1,4 +1,4 @@
-﻿namespace LogHound.Core;
+namespace LogHound.Core;
 
 public class ScanDetector
 {
@@ -21,7 +21,7 @@ public class ScanDetector
 
         foreach (var group in grouped)
         {
-            var ordered = group.OrderBy(e => e.Timestamp).ToList();
+            var ordered = group.OrderBy(e => e.Time).ToList();
 
             // Повторные запросы к одному пути считаются один раз.
             var uniquePaths = new List<LogEntry>();
@@ -44,7 +44,7 @@ public class ScanDetector
 
             for (int right = 0; right < uniquePaths.Count; right++)
             {
-                while (uniquePaths[right].Timestamp - uniquePaths[left].Timestamp > window)
+                while (uniquePaths[right].Time - uniquePaths[left].Time > window)
                 {
                     left++;
                 }
@@ -53,20 +53,14 @@ public class ScanDetector
                 if (currentCount >= threshold && currentCount > bestCount)
                 {
                     bestCount = currentCount;
-                    bestFirst = uniquePaths[left].Timestamp;
-                    bestLast = uniquePaths[right].Timestamp;
+                    bestFirst = uniquePaths[left].Time;
+                    bestLast = uniquePaths[right].Time;
                 }
             }
 
             if (bestCount >= threshold)
             {
-                result.Add(new Finding
-                {
-                    Ip = group.Key,
-                    Count = bestCount,
-                    First = bestFirst,
-                    Last = bestLast
-                });
+                result.Add(new Finding(group.Key, bestCount, bestFirst, bestLast));
             }
         }
 
