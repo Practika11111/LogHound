@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -49,7 +49,6 @@ internal static class Program
             }
         }
 
-        var parser = new LogParser();
         var entries = new List<LogEntry>();
         int total = 0, parsed = 0, notParsed = 0;
 
@@ -58,8 +57,7 @@ internal static class Program
             foreach (string line in File.ReadLines(filePath))
             {
                 total++;
-                LogEntry? entry = parser.Parse(line);
-                if (entry != null)
+                if (LogParser.TryParse(line, out LogEntry entry))
                 {
                     parsed++;
                     entries.Add(entry);
